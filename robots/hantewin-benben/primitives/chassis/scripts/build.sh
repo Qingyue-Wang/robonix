@@ -14,28 +14,14 @@ CLEAN="${RBNX_BUILD_CLEAN:-}"
 FLAGS=(--mcp --ros2)
 [[ "$CLEAN" == "1" ]] && FLAGS+=(--clean)
 
-# Fetch the vendor TBox SDK shared library from the Robonix Hub asset library
-# (it is not committed to Git; see NOTICE). SHA-256-pinned and cached under
-# ~/.cache/robonix/assets/. Fill TBOX_SDK_URL / TBOX_SDK_SHA256 once the asset
-# is approved on Hub.
+# The vendor TBox SDK library is not committed (see NOTICE). Obtain it from
+# Hantewin and place libtbox_sdk_cpp.so under chassis_driver/tbox_sdk/lib/.
 TBOX_LIB="$PKG/chassis_driver/tbox_sdk/lib/libtbox_sdk_cpp.so"
 if [[ ! -f "$TBOX_LIB" ]]; then
-    ASSET_URL="${TBOX_SDK_URL:-https://hub.robonix.cn/download/robot-assets/other/hantewin-benben-tbox-sdk/v1/libtbox_sdk_cpp.tar.gz}"
-    ASSET_SHA256="${TBOX_SDK_SHA256:-1f740711a0ab69096a440a5a7ad656ef0b6b54716b94245b2464c6e1ed5b6898}"
-    CACHE_DIR="${ROBONIX_ASSETS_CACHE:-$HOME/.cache/robonix/assets}"
-    mkdir -p "$CACHE_DIR" "$(dirname "$TBOX_LIB")"
-    CACHED="$CACHE_DIR/libtbox_sdk_cpp.tar.gz"
-    if [[ ! -f "$CACHED" ]]; then
-        echo "[benben_chassis/build] downloading TBox SDK archive from Robonix Hub"
-        curl -fL --retry 3 "$ASSET_URL" -o "$CACHED.part"
-        if [[ -n "$ASSET_SHA256" ]]; then
-            echo "${ASSET_SHA256}  ${CACHED}.part" | sha256sum -c -
-        else
-            echo "[benben_chassis/build] WARNING: TBOX_SDK_SHA256 unset; skipping checksum" >&2
-        fi
-        mv "$CACHED.part" "$CACHED"
-    fi
-    tar xzf "$CACHED" -C "$(dirname "$TBOX_LIB")"
+    echo "[benben_chassis/build] ERROR: missing TBox SDK at $TBOX_LIB" >&2
+    echo "[benben_chassis/build] Obtain libtbox_sdk_cpp.so from Hantewin and place it" >&2
+    echo "[benben_chassis/build] under chassis_driver/tbox_sdk/lib/ (see NOTICE)." >&2
+    exit 1
 fi
 
 echo "[benben_chassis/build] rbnx codegen ${FLAGS[*]}"
